@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAUD - ASVAB Practice & Payment Portal</title>
+    <!-- Include Stripe.js for secure element rendering if needed later -->
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        :root {
+            --primary: #1a365d;
+            --secondary: #2b6cb0;
+            --success: #2f855a;
+            --background: #f7fafc;
+            --text: #2d3748;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+        @min-width: 768px {
+            .grid { grid-template-columns: 1fr 1fr; }
+        }
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        h2 { color: var(--primary); margin-top: 0; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;}
+        
+        /* Quiz Styles */
+        .quiz-option {
+            display: block;
+            background: #edf2f7;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .quiz-option:hover { background: #e2e8f0; }
+        .quiz-option input { margin-right: 10px; }
+        button {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        button:hover { background: var(--primary); }
+        #quiz-result { margin-top: 15px; font-weight: bold; }
+
+        /* Table & Payments Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th { background-color: #f1f5f9; color: var(--primary); }
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .badge.paid { background: #c6f6d5; color: #22543d; }
+        .badge.pending { background: #feebc8; color: #744210; }
+        
+        /* Stripe Embed Placeholder styling */
+        .stripe-embed-container {
+            margin-top: 20px;
+            padding: 15px;
+            border: 2px dashed #cbd5e0;
+            border-radius: 6px;
+            text-align: center;
+            background: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>PAUD Test Prep Platform</h1>
+        <p>Simple ASVAB Demo & Integrated Stripe Payment Tracking</p>
+    </header>
+
+    <div class="grid">
+        <!-- ASVAB DEMO CARD -->
+        <div class="card">
+            <h2>ASVAB Practice Demo</h2>
+            <div id="quiz-container">
+                <p><strong>Question:</strong> A car moves at a constant speed of 60 miles per hour. How far will it travel in 2.5 hours?</p>
+                <form id="asvab-form">
+                    <label class="quiz-option">
+                        <input type="radio" name="asvab-q" value="A"> A) 120 miles
+                    </label>
+                    <label class="quiz-option">
+                        <input type="radio" name="asvab-q" value="B"> B) 140 miles
+                    </label>
+                    <label class="quiz-option">
+                        <input type="radio" name="asvab-q" value="C"> C) 150 miles
+                    </label>
+                    <label class="quiz-option">
+                        <input type="radio" name="asvab-q" value="D"> D) 160 miles
+                    </label>
+                    <br>
+                    <button type="button" onclick="checkAnswer()">Submit Answer</button>
+                </form>
+                <div id="quiz-result"></div>
+            </div>
+        </div>
+
+        <!-- STRIPE INTEGRATION & TRACKING CARD -->
+        <div class="card">
+            <h2>Premium Access & Payments</h2>
+            <p>Unlock full ASVAB question banks by purchasing access below.</p>
+            
+            <!-- Stripe Payment Integration Embed Area -->
+            <!-- Note: Replace the placeholder below with your real Stripe Buy Button script component -->
+            <div class="stripe-embed-container">
+                <p style="margin-top:0; font-size: 14px; color: #4a5568;">Secure Payment via Stripe Elements / Payment Links</p>
+                
+                <!-- EXAMPLE STRIPE BUY BUTTON EMBED FRAMEWORK -->
+                <!-- To activate live payments, generate a "Buy Button" in Stripe Dashboard -> Payments -> Payment Links -->
+                <!-- Paste your snippet directly here: -->
+                <button id="stripe-checkout-btn" onclick="simulateStripeWebhook()">
+                    Buy ASVAB Full Access ($19.99)
+                </button>
+            </div>
+
+            <h3>Your Payment & Access Log</h3>
+            <table id="payment-table">
+                <thead>
+                    <tr>
+                        <th>Package</th>
+                        <th>Amount</th>
+                        <th>Stripe Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>ASVAB Math Guide</td>
+                        <td>$9.99</td>
+                        <td><span class="badge paid">Paid</span></td>
+                    </tr>
+                    <tr id="demo-premium-row">
+                        <td>ASVAB Premium Full Access</td>
+                        <td>$19.99</td>
+                        <td><span class="badge pending" id="demo-status">Unpaid</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple ASVAB core logic
+    function checkAnswer() {
+        const form = document.getElementById('asvab-form');
+        const selected = form.elements['asvab-q'].value;
+        const resultDiv = document.getElementById('quiz-result');
+
+        if (!selected) {
+            resultDiv.style.color = '#c53030';
+            resultDiv.innerText = "Please select an answer option.";
+            return;
+        }
+
+        if (selected === 'C') {
+            resultDiv.style.color = 'var(--success)';
+            resultDiv.innerText = "Correct! 60 miles/hour * 2.5 hours = 150 miles.";
+        } else {
+            resultDiv.style.color = '#c53030';
+            resultDiv.innerText = "Incorrect. Try again! Hint: Distance = Speed × Time.";
+        }
+    }
+
+    // Stripe Tracking Demo Logic
+    // In production, your server receives a webhook from Stripe (checkout.session.completed) 
+    // and updates this database table state automatically.
+    function simulateStripeWebhook() {
+        alert("Redirecting to Stripe checkout simulation... processing metadata for 'paud' package.");
+        
+        // Simulating the database state changing after a successful payment intent confirmation
+        setTimeout(() => {
+            const statusBadge = document.getElementById('demo-status');
+            statusBadge.className = "badge paid";
+            statusBadge.innerText = "Paid via Stripe";
+            alert("Stripe confirmed payment tracking updated for this session!");
+        }, 1500);
+    }
+</script>
+
+</body>
+</html>
